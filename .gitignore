@@ -45,3 +45,4 @@ Thumbs.db
 
 # The LaMa source weights, for exporting the eraser model (see scripts/).
 big-lama.zip
+ddcolor_artistic.bin

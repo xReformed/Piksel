@@ -2,7 +2,6 @@ import { Faq } from './components/Faq.tsx'
 import { FinalCta } from './components/FinalCta.tsx'
 import { Hero } from './components/Hero.tsx'
 import { HowItWorks } from './components/HowItWorks.tsx'
-import { PrivacyPromise } from './components/PrivacyPromise.tsx'
 import { SiteFooter } from './components/SiteFooter.tsx'
 import { SiteHeader } from './components/SiteHeader.tsx'
 import { ToolsBento } from './components/ToolsBento.tsx'
@@ -33,7 +32,6 @@ function App() {
         <UseCases />
         <div className={container}>
           <HowItWorks steps={homeSteps} />
-          <PrivacyPromise />
           <Faq description="Quick answers about privacy, hardware and pricing." items={homeFaqs} />
           <FinalCta
             links={[

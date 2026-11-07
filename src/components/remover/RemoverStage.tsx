@@ -79,6 +79,7 @@ export function RemoverStage({
             beforeSrc={image.url}
             afterSrc={previewUrl}
             alt="Your image"
+            result="with its background removed"
             fit="contain"
             priority
             className="size-full"

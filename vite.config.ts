@@ -90,6 +90,7 @@ export default defineConfig({
         upscaler: fileURLToPath(new URL('./upscaler.html', import.meta.url)),
         removeBackground: fileURLToPath(new URL('./remove-background.html', import.meta.url)),
         removeObjects: fileURLToPath(new URL('./remove-objects.html', import.meta.url)),
+        colorize: fileURLToPath(new URL('./colorize.html', import.meta.url)),
         // Vercel serves 404.html for any URL that doesn't match a page.
         notFound: fileURLToPath(new URL('./404.html', import.meta.url)),
       },

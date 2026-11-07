@@ -7,6 +7,8 @@ type CompareSliderProps = {
   afterSrcSet?: string
   sizes?: string
   alt: string
+  // How the "after" image differs, added to `alt` for its alt text.
+  result?: string
   // Load eagerly at high priority; use for the slider at the top of the page.
   priority?: boolean
   // 'contain' letterboxes images of any shape; both layers still line up.
@@ -26,6 +28,7 @@ export function CompareSlider({
   afterSrcSet,
   sizes,
   alt,
+  result = 'upscaled',
   priority = false,
   fit = 'cover',
   className = '',
@@ -77,7 +80,7 @@ export function CompareSlider({
         src={afterSrc}
         srcSet={afterSrcSet}
         sizes={sizes}
-        alt={`${alt}, upscaled`}
+        alt={`${alt}, ${result}`}
         loading={loading}
         fetchPriority={priority ? 'high' : 'auto'}
         draggable={false}

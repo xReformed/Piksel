@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-The home page (an overview of all tools) is at `/`, the upscaler at `/upscaler` (`/app` redirects there on Vercel), and the background remover at `/remove-background`. Each tool is its own page: an HTML entry in `vite.config.ts` plus an item in `src/content/tools.ts`. `404.html` is the "page not found" page. Vercel serves it for any URL that doesn't exist, and so do `npm run dev` and `npm run preview` (through a small plugin in `vite.config.ts`). Both tools need their AI model files (below) before they can run.
+The home page (an overview of all tools) is at `/`, the upscaler at `/upscaler` (`/app` redirects there on Vercel), and the background remover at `/remove-background`, the object eraser at `/remove-objects`, and the photo colorizer at `/colorize`. Each tool is its own page: an HTML entry in `vite.config.ts` plus an item in `src/content/tools.ts`. `404.html` is the "page not found" page. Vercel serves it for any URL that doesn't exist, and so do `npm run dev` and `npm run preview` (through a small plugin in `vite.config.ts`). Every tool needs its AI model files (below) before it can run.
 
 Full-size source artwork, such as the mascot PNGs, lives in `art/`. The site uses the smaller `.webp` copies in `src/assets/`, so export a new copy there when a picture changes.
 
@@ -41,6 +41,16 @@ python scripts/convert_birefnet.py
 | `birefnet-lite.fp32.onnx` | 184 MB | Fast, on devices without fp16 WebGPU          |
 | `birefnet.fp16.onnx`      | 472 MB | High quality (needs WebGPU with `shader-f16`) |
 | `birefnet.fp32.onnx`      | 933 MB | Not used yet                                  |
+
+### Colorizer models
+
+The photo colorizer runs [DDColor](https://github.com/piddnad/DDColor) Artistic (Apache-2.0) at its fixed 512×512 input. It predicts only the colors, which the page puts on the full-size photo's own brightness, so no detail is lost. Download `pytorch_model.bin` from [piddnad/ddcolor_artistic](https://huggingface.co/piddnad/ddcolor_artistic), save it in the repository root as `ddcolor_artistic.bin` (git ignores it), then run:
+
+```sh
+python scripts/convert_ddcolor.py ddcolor_artistic.bin
+```
+
+This writes `ddcolor-artistic.fp32.onnx` (912 MB), used on both the GPU and the CPU. There's no fp16 version: on GPUs that compute in fp16, some of the model's layers overflow and the colors come out dull.
 
 ### Hosting the models
 
@@ -107,7 +117,8 @@ Each tool gets its own page and an entry in `src/content/tools.ts`, and can reus
   - [ ] Optionally a Fast tier with [MI-GAN](https://github.com/Picsart-AI-Research/MI-GAN) (MIT), and click-to-select with SlimSAM.
   - [ ] Zoom and pan, for brushing small things precisely in large photos.
 - [ ] **Face restoration** for old or blurry photos, pairing well with upscaling. [GFPGAN](https://github.com/TencentARC/GFPGAN) is the usual choice (check the license details); avoid CodeFormer, which is non-commercial.
-- [ ] **Colorize black-and-white photos**, e.g. with [DeOldify](https://github.com/jantic/DeOldify) (MIT).
+- [x] **Colorize black-and-white photos**: the page at `/colorize` runs DDColor Artistic in a Web Worker (`src/worker/colorizer.worker.ts`), with a color strength slider. Still to do:
+  - [ ] Optionally a smaller, faster model: [DDColor tiny](https://huggingface.co/piddnad/ddcolor_paper_tiny) (about 230 MB) as the default, with Artistic as High quality. `scripts/convert_ddcolor.py --tiny` exports it.
 - [ ] **Face and license-plate blur**: automatically blur faces before sharing a photo, a natural fit for Piksel's privacy focus. [MediaPipe face detection](https://ai.google.dev/edge/mediapipe/solutions/vision/face_detector) is Apache-2.0; license plates need a separate detector.
 - [ ] **Image to text (OCR)**: copy text out of screenshots and photos with [Tesseract.js](https://github.com/naptha/tesseract.js) (Apache-2.0).
 - [ ] **Portrait blur**: blur the background by distance, like a phone's portrait mode, using [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small) (Apache-2.0). Its larger versions are non-commercial.

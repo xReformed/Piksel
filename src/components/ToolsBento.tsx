@@ -1,15 +1,111 @@
-import type { ReactNode } from 'react'
-import demoAfter1280 from '../assets/upscaler-demo-after-1280.webp'
-import demoAfter960 from '../assets/upscaler-demo-after-960.webp'
-import demoBefore from '../assets/upscaler-demo-before.webp'
-import { toolsById } from '../content/tools.ts'
+import { useState, type ReactNode } from 'react'
+import colorizerAfter from '../assets/colorizer-demo-after.webp'
+import colorizerBefore from '../assets/colorizer-demo-before.webp'
+import eraserAfter from '../assets/eraser-demo-after.webp'
+import eraserBefore from '../assets/eraser-demo-before.webp'
+import removerAfter from '../assets/remover-demo-after.webp'
+import removerBefore from '../assets/remover-demo-before.webp'
+import upscalerAfter1280 from '../assets/upscaler-demo-after-1280.webp'
+import upscalerAfter960 from '../assets/upscaler-demo-after-960.webp'
+import upscalerBefore from '../assets/upscaler-demo-before.webp'
+import { toolsById, type Tool } from '../content/tools.ts'
 import { CompareSlider } from './CompareSlider.tsx'
-import { ArrowRightIcon, ChevronDownIcon, ChipIcon, DownloadIcon, UploadIcon } from './icons.tsx'
+import {
+  ArrowRightIcon,
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChipIcon,
+  DownloadIcon,
+  UploadIcon,
+} from './icons.tsx'
 import { SectionHeading } from './SectionHeading.tsx'
 
 const cardClass = 'overflow-hidden rounded-3xl bg-slate-100 ring-1 ring-slate-900/5'
 const linkClass =
   'group inline-flex items-center gap-2 rounded-lg bg-ink px-5 py-3 font-semibold text-brand-300 shadow-sm transition-colors hover:bg-ink/85'
+const arrowClass =
+  'grid size-11 place-items-center rounded-full bg-white text-ink shadow-sm ring-1 ring-slate-900/10 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600'
+
+const checkerboard = {
+  backgroundImage: 'repeating-conic-gradient(#e2e8f0 0% 25%, #f8fafc 0% 50%)',
+  backgroundSize: '16px 16px',
+}
+
+// One tool in the carousel, with a real before and after made by its AI model.
+type Slide = {
+  tool: Tool
+  action: string
+  // Added to the tool's description.
+  hint: string
+  file: string
+  badge: string
+  // Shown after the badge on wider screens.
+  model: string
+  before: string
+  after: string
+  afterSrcSet?: string
+  alt: string
+  result?: string
+  // The result has a see-through background, shown as a checkerboard.
+  transparent?: boolean
+}
+
+const slides: Slide[] = [
+  {
+    // A 320 px original and its real 4× result from Real-ESRGAN x4plus anime 6B.
+    tool: toolsById['upscaler'],
+    action: 'Open the upscaler',
+    hint: 'Drag the slider to compare a small original with the AI result.',
+    file: 'Mira.png',
+    badge: '4×',
+    model: 'Real-ESRGAN anime',
+    before: upscalerBefore,
+    after: upscalerAfter1280,
+    afterSrcSet: `${upscalerAfter960} 960w, ${upscalerAfter1280} 1280w`,
+    alt: 'Anime illustration of a purple-haired artist resting her chin on her hand at a drawing tablet',
+  },
+  {
+    // The cat sample, cut out by BiRefNet.
+    tool: toolsById['background-remover'],
+    action: 'Remove a background',
+    hint: 'Drag the slider to compare the photo with its cut-out.',
+    file: 'cat.jpg',
+    badge: 'Cut-out',
+    model: 'BiRefNet',
+    before: removerBefore,
+    after: removerAfter,
+    alt: 'A black and white cat leaning on a wooden ledge',
+    result: 'with its background removed',
+    transparent: true,
+  },
+  {
+    // The lake sample with its boats brushed over and erased by LaMa.
+    tool: toolsById['inpainting'],
+    action: 'Erase objects',
+    hint: 'Drag the slider to watch the boats disappear from the lake.',
+    file: 'lake.jpg',
+    badge: 'Erased',
+    model: 'LaMa',
+    before: eraserBefore,
+    after: eraserAfter,
+    alt: 'A mountain lake with rowing boats by a wooden pier',
+    result: 'with the boats erased',
+  },
+  {
+    // A black-and-white city skyline, colored by DDColor Artistic.
+    tool: toolsById['colorizer'],
+    action: 'Colorize a photo',
+    hint: 'Drag the slider to see the city in color.',
+    file: 'skyline.jpg',
+    badge: 'Colorized',
+    model: 'DDColor',
+    before: colorizerBefore,
+    after: colorizerAfter,
+    alt: 'A black-and-white aerial view of a city skyline by a lake',
+    result: 'in color',
+  },
+].filter((slide) => slide.tool.available)
 
 // A card's link to its tool page.
 function ToolLink({ href, children }: { href: string; children: ReactNode }) {
@@ -21,121 +117,102 @@ function ToolLink({ href, children }: { href: string; children: ReactNode }) {
   )
 }
 
-// A light card with a title and text, an optional link, and a small piece of app UI peeking up
-// from the bottom.
-function SmallCard({
-  title,
-  badge,
-  description,
-  link,
-  children,
-}: {
-  title: string
-  badge?: string
-  description: string
-  link?: { label: string; href: string }
-  children: ReactNode
-}) {
+// The tools one at a time, each with a before-and-after slider. The arrows step through them.
+function ToolCarousel() {
+  const [index, setIndex] = useState(0)
+  const slide = slides[index]
+  const step = (by: number) => setIndex((current) => (current + by + slides.length) % slides.length)
+
   return (
-    <div className={`${cardClass} flex flex-col px-6 pt-10 text-center sm:px-10`}>
-      {badge && (
-        <p className="mx-auto mb-4 w-fit rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-600 ring-1 ring-slate-900/10">
-          {badge}
-        </p>
-      )}
-      <h3 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{title}</h3>
-      <p className="mx-auto mt-3 max-w-sm text-pretty text-slate-600">{description}</p>
-      {link && (
-        <div className="mt-6">
-          <ToolLink href={link.href}>{link.label}</ToolLink>
+    <div
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Tools"
+      className={`${cardClass} grid items-center gap-10 p-6 sm:p-10 lg:col-span-2 lg:grid-cols-[2fr_3fr]`}
+    >
+      <div>
+        <div key={slide.tool.id} aria-live="polite" className="animate-tip-in">
+          <h3 className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+            {slide.tool.name}
+          </h3>
+          <p className="mt-4 max-w-md text-pretty text-slate-600">
+            {slide.tool.description} {slide.hint}
+          </p>
+          <div className="mt-8">
+            <ToolLink href={slide.tool.href}>{slide.action}</ToolLink>
+          </div>
         </div>
-      )}
-      <div className="mt-auto pt-10">
-        <div className="rounded-t-2xl bg-white text-left shadow-sm ring-1 ring-slate-900/5">
-          {children}
+
+        <div className="mt-10 flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => step(-1)}
+            aria-label="Previous tool"
+            className={arrowClass}
+          >
+            <ChevronLeftIcon className="size-5" />
+          </button>
+          <div className="flex items-center">
+            {slides.map((item, itemIndex) => (
+              <button
+                key={item.tool.id}
+                type="button"
+                onClick={() => setIndex(itemIndex)}
+                aria-label={item.tool.name}
+                aria-current={itemIndex === index}
+                className="group p-1.5"
+              >
+                <span
+                  className={`block h-2 rounded-full transition-all ${itemIndex === index ? 'w-6 bg-ink' : 'w-2 bg-slate-300 group-hover:bg-slate-400'}`}
+                />
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => step(1)}
+            aria-label="Next tool"
+            className={arrowClass}
+          >
+            <ChevronRightIcon className="size-5" />
+          </button>
         </div>
       </div>
-    </div>
-  )
-}
 
-function PanelHeader({ title, aside }: { title: string; aside: ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4">
-      <p className="font-semibold text-ink">{title}</p>
-      {aside}
-    </div>
-  )
-}
-
-// An empty cut-out preview: a subject outline on the checkerboard used for transparency.
-function RemoverMock() {
-  return (
-    <>
-      <PanelHeader
-        title="portrait.jpg"
-        aside={<span className="text-xs font-medium text-slate-500">Cut-out preview</span>}
-      />
       <div
-        className="grid h-44 place-items-center"
-        style={{
-          backgroundImage: 'repeating-conic-gradient(#e2e8f0 0% 25%, #f8fafc 0% 50%)',
-          backgroundSize: '16px 16px',
-        }}
+        key={slide.tool.id}
+        aria-roledescription="slide"
+        aria-label={`${index + 1} of ${slides.length}`}
+        className="animate-tip-in rounded-2xl bg-white shadow-sm ring-1 ring-slate-900/5"
       >
-        <svg viewBox="0 0 120 120" aria-hidden="true" className="h-36 text-slate-300">
-          <circle cx="60" cy="42" r="22" fill="currentColor" />
-          <path d="M18 120c4-28 20-42 42-42s38 14 42 42z" fill="currentColor" />
-          <rect
-            x="12"
-            y="14"
-            width="96"
-            height="104"
-            rx="10"
-            fill="none"
-            stroke="#913dbb"
-            strokeWidth="2"
-            strokeDasharray="6 5"
-          />
-        </svg>
+        <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4">
+          <p className="flex items-center gap-1.5 font-semibold text-ink">
+            {slide.file}
+            <ChevronDownIcon className="size-4 text-slate-400" />
+          </p>
+          <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-brand-700">
+            {slide.badge}
+            <span className="hidden sm:inline"> · {slide.model}</span>
+          </span>
+        </div>
+        <div className="p-3">
+          <div
+            className="overflow-hidden rounded-xl bg-slate-100"
+            style={slide.transparent ? checkerboard : undefined}
+          >
+            <CompareSlider
+              beforeSrc={slide.before}
+              afterSrc={slide.after}
+              afterSrcSet={slide.afterSrcSet}
+              sizes="(min-width: 80rem) 44rem, 100vw"
+              alt={slide.alt}
+              result={slide.result}
+              className="aspect-square"
+            />
+          </div>
+        </div>
       </div>
-    </>
-  )
-}
-
-// A beach scene with a brush stroke over the person standing on the sand, about to be erased.
-function EraserMock() {
-  return (
-    <>
-      <PanelHeader
-        title="beach.jpg"
-        aside={<span className="text-xs font-medium text-slate-500">Brush to erase</span>}
-      />
-      <svg
-        viewBox="0 0 400 176"
-        preserveAspectRatio="xMidYMid slice"
-        aria-hidden="true"
-        className="block h-44 w-full"
-      >
-        <rect width="400" height="176" fill="#e0f2fe" />
-        <circle cx="310" cy="48" r="22" fill="#fde68a" />
-        <rect y="90" width="400" height="40" fill="#bae6fd" />
-        <path d="M0 122c60-10 120 6 200-2s140-12 200-2v58H0z" fill="#fef3c7" />
-        <circle cx="150" cy="96" r="9" fill="#94a3b8" />
-        <rect x="141" y="107" width="18" height="34" rx="8" fill="#94a3b8" />
-        <path
-          d="M140 86 158 90 138 104 162 108 138 122 162 126 140 140 158 144"
-          fill="none"
-          stroke="#913dbb"
-          strokeOpacity="0.45"
-          strokeWidth="20"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="158" cy="144" r="10" fill="none" stroke="white" strokeWidth="2.5" />
-        <circle cx="158" cy="144" r="10" fill="none" stroke="var(--color-ink)" strokeWidth="1" />
-      </svg>
-    </>
+    </div>
   )
 }
 
@@ -148,10 +225,10 @@ const privacyRows = [
 function PrivacyMock() {
   return (
     <>
-      <PanelHeader
-        title="Where your image goes"
-        aside={<span className="text-xs font-medium text-slate-500">This device only</span>}
-      />
+      <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4">
+        <p className="font-semibold text-ink">Where your image goes</p>
+        <span className="text-xs font-medium text-slate-500">This device only</span>
+      </div>
       <ul className="divide-y divide-slate-100 px-5 pb-6">
         {privacyRows.map(({ Icon, label, value, good }) => (
           <li key={label} className="flex items-center justify-between gap-4 py-3.5 text-sm">
@@ -173,13 +250,8 @@ function PrivacyMock() {
   )
 }
 
-// The home page's tools, as a bento grid: the upscaler large, the other two tools side by side,
-// then the privacy card across the full width.
+// The home page's tools: a carousel of every tool, then the privacy card.
 export function ToolsBento() {
-  const upscaler = toolsById['upscaler']
-  const remover = toolsById['background-remover']
-  const eraser = toolsById['inpainting']
-
   return (
     <section id="tools" aria-labelledby="tools-heading" className="mt-24 scroll-mt-8 sm:mt-32">
       <SectionHeading
@@ -189,64 +261,7 @@ export function ToolsBento() {
       />
 
       <div className="mt-14 grid gap-5 lg:grid-cols-2">
-        <div
-          className={`${cardClass} grid items-center gap-10 p-6 sm:p-10 lg:col-span-2 lg:grid-cols-[2fr_3fr]`}
-        >
-          <div>
-            <h3 className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-              {upscaler.name}
-            </h3>
-            <p className="mt-4 max-w-md text-pretty text-slate-600">
-              {upscaler.description} Drag the slider to compare a small original with the AI result.
-            </p>
-            <div className="mt-8">
-              <ToolLink href={upscaler.href}>Open the upscaler</ToolLink>
-            </div>
-          </div>
-
-          <div className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-900/5">
-            <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4">
-              <p className="flex items-center gap-1.5 font-semibold text-ink">
-                Mira.png
-                <ChevronDownIcon className="size-4 text-slate-400" />
-              </p>
-              <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-brand-700">
-                4×<span className="hidden sm:inline"> · Real-ESRGAN anime</span>
-              </span>
-            </div>
-            <div className="p-3">
-              {/* A 320 px original and its real 4× result from Real-ESRGAN x4plus anime 6B. */}
-              <CompareSlider
-                beforeSrc={demoBefore}
-                afterSrc={demoAfter1280}
-                afterSrcSet={`${demoAfter960} 960w, ${demoAfter1280} 1280w`}
-                sizes="(min-width: 80rem) 44rem, 100vw"
-                alt="Anime illustration of a purple-haired artist resting her chin on her hand at a drawing tablet"
-                className="aspect-square rounded-xl bg-slate-100"
-              />
-            </div>
-          </div>
-        </div>
-
-        <SmallCard
-          title={remover.name}
-          badge={remover.available ? undefined : 'Coming soon'}
-          description={remover.description}
-          link={
-            remover.available ? { label: 'Remove a background', href: remover.href } : undefined
-          }
-        >
-          <RemoverMock />
-        </SmallCard>
-
-        <SmallCard
-          title={eraser.name}
-          badge={eraser.available ? undefined : 'Coming soon'}
-          description={eraser.description}
-          link={eraser.available ? { label: 'Erase objects', href: eraser.href } : undefined}
-        >
-          <EraserMock />
-        </SmallCard>
+        <ToolCarousel />
 
         <div
           className={`${cardClass} grid items-center gap-10 p-6 sm:p-10 lg:col-span-2 lg:grid-cols-[3fr_2fr]`}

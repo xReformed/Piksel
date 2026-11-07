@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { EraserIcon, MaximizeIcon, ScissorsIcon } from '../components/icons.tsx'
+import { EraserIcon, MaximizeIcon, PaletteIcon, ScissorsIcon } from '../components/icons.tsx'
 
 export type Tool = {
   id: string
@@ -41,6 +41,16 @@ export const tools: Tool[] = [
     tagline: 'Brush away unwanted things',
     href: '/remove-objects',
     Icon: EraserIcon,
+    available: true,
+  },
+  {
+    id: 'colorizer',
+    name: 'Photo colorizer',
+    description:
+      'Bring black-and-white photos to life in natural color, keeping every detail at full size.',
+    tagline: 'Color black-and-white photos',
+    href: '/colorize',
+    Icon: PaletteIcon,
     available: true,
   },
 ]
